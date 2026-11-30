@@ -16,6 +16,7 @@ import type {
   Vitals,
 } from '../types/triage'
 import { emptyEntities, extractClinicalEntities, hashString } from '../utils/clinicalParser'
+import { formatGeoFix, requestGeoFix, type GeoFix } from '../utils/geolocation'
 import { stopSpeaking } from '../utils/speech'
 import {
   connectERDesk,
@@ -37,6 +38,9 @@ import {
 } from '../utils/vitals'
 
 export const CASE_ID = 'CASE #ZH-2026-089'
+
+export type LocationStatus = 'idle' | 'requesting' | 'granted' | 'denied' | 'error'
+export type MicPermission = 'idle' | 'requesting' | 'granted' | 'denied' | 'unsupported'
 
 const DISPATCH_TEXT =
   '108 dispatch relay: 34 year old male, two wheeler crash near Silk Board, dizzy at scene, BP 90 by 60, pulse 112, SpO2 94 percent, ETA 9 minutes. Responding to voice.'
@@ -78,6 +82,7 @@ function buildPacket(
   at: string,
   source: EntitySource,
   summaryPrefix: string,
+  geo: GeoFix | null = null,
 ): SyncPacket {
   const compact = {
     c: CASE_ID,
@@ -99,6 +104,14 @@ function buildPacket(
       entities.flags.criticalICU ? 1 : 0,
       entities.flags.unconscious ? 1 : 0,
     ],
+    geo: geo
+      ? {
+          lat: Number(geo.latitude.toFixed(5)),
+          lng: Number(geo.longitude.toFixed(5)),
+          acc: geo.accuracy === null ? null : Math.round(geo.accuracy),
+          label: geo.label,
+        }
+      : undefined,
   }
   let payload: Record<string, unknown> = compact
   let json = JSON.stringify(payload)
@@ -163,11 +176,16 @@ export function useZeroHandStore() {
   const [muted, setMuted] = useState(false)
   const [elapsedMs, setElapsedMs] = useState(INITIAL_ELAPSED_MS)
   const [backendHash, setBackendHash] = useState<string | null>(null)
+  const [locationFix, setLocationFix] = useState<GeoFix | null>(null)
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle')
+  const [locationError, setLocationError] = useState<string | null>(null)
+  const [micPermission, setMicPermission] = useState<MicPermission>('idle')
 
   const transcriptRef = useRef(transcript)
   const entitiesRef = useRef(entities)
   const onlineRef = useRef(online)
   const roleRef = useRef(role)
+  const locationRef = useRef(locationFix)
   const mutedRef = useRef(muted)
   const packetsRef = useRef(packets)
   const etaOverrideRef = useRef(false)
@@ -182,6 +200,10 @@ export function useZeroHandStore() {
   useEffect(() => {
     roleRef.current = role
   }, [role])
+
+  useEffect(() => {
+    locationRef.current = locationFix
+  }, [locationFix])
 
   // The backend is optional: when it is unreachable the app keeps working with
   // its deterministic local parser and offline queue.
@@ -243,6 +265,40 @@ export function useZeroHandStore() {
     timersRef.current.push(timer)
   }, [])
 
+  const requestLocation = useCallback(async () => {
+    setLocationStatus('requesting')
+    setLocationError(null)
+    try {
+      const fix = await requestGeoFix()
+      setLocationFix(fix)
+      setLocationStatus('granted')
+      return fix
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      setLocationError(message)
+      setLocationStatus(/denied|permission/i.test(message) ? 'denied' : 'error')
+      return null
+    }
+  }, [])
+
+  const requestMicAccess = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setMicPermission('unsupported')
+      return false
+    }
+    setMicPermission('requesting')
+    try {
+      // Probe and release immediately. Live capture still uses SpeechRecognition.
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream.getTracks().forEach((track) => track.stop())
+      setMicPermission('granted')
+      return true
+    } catch {
+      setMicPermission('denied')
+      return false
+    }
+  }, [])
+
   const queuePacket = useCallback(
     (nextEntities: ExtractedEntities, at: string, source: EntitySource, prefix: string) => {
       const signature = JSON.stringify([
@@ -259,7 +315,7 @@ export function useZeroHandStore() {
       ])
       if (signature === lastQueueSignatureRef.current) return
       lastQueueSignatureRef.current = signature
-      const packet = buildPacket(nextEntities, at, source, prefix)
+      const packet = buildPacket(nextEntities, at, source, prefix, locationRef.current)
       setPackets((previous) => [packet, ...previous].slice(0, 40))
     },
     [],
@@ -400,7 +456,7 @@ export function useZeroHandStore() {
   const transmitCard = useCallback(() => {
     const at = new Date().toISOString()
     setTransmittedAt(at)
-    const packet = buildPacket(entitiesRef.current, at, 'manual', 'CARD TRANSMISSION')
+    const packet = buildPacket(entitiesRef.current, at, 'manual', 'CARD TRANSMISSION', locationRef.current)
     if (!onlineRef.current) {
       setPackets((current) => [packet, ...current].slice(0, 40))
       return
@@ -483,6 +539,8 @@ export function useZeroHandStore() {
     [addTranscript],
   )
 
+  const locationLabel = useMemo(() => formatGeoFix(locationFix), [locationFix])
+
   const severity: Severity = useMemo(
     () => deriveSeverity(vitals, entities.flags),
     [vitals, entities.flags],
@@ -495,7 +553,7 @@ export function useZeroHandStore() {
       age: entities.age,
       sex: entities.sex,
       mechanism: entities.mechanism,
-      location: entities.location,
+      location: locationLabel ?? entities.location,
       severity,
       status: transmittedAt ? 'transmitted' : 'in-transit',
       vitals,
@@ -503,7 +561,7 @@ export function useZeroHandStore() {
       etaMinutes: activeEtaMinutes,
       destinationId,
     }),
-    [entities.age, entities.sex, entities.mechanism, entities.location, entities.flags, severity, transmittedAt, vitals, activeEtaMinutes, destinationId],
+    [entities.age, entities.sex, entities.mechanism, entities.location, locationLabel, entities.flags, severity, transmittedAt, vitals, activeEtaMinutes, destinationId],
   )
 
   const destination = useMemo(() => findHospital(destinationId), [destinationId])
@@ -526,6 +584,7 @@ export function useZeroHandStore() {
         entities.age !== null ? `${entities.age}Y` : 'AGE PENDING',
         entities.sex ? entities.sex.toUpperCase() : 'SEX PENDING',
         entities.mechanism ?? 'MECHANISM PENDING',
+        ...(locationLabel ? [`SCENE ${locationLabel}`] : []),
       ].join(' · '),
       destination: destination.name,
       log: transcript.map((entry) => ({
@@ -538,7 +597,7 @@ export function useZeroHandStore() {
       nurseSignOff,
       transmittedAt,
     }),
-    [caseHash, entities.age, entities.sex, entities.mechanism, destination.name, transcript, vitalHistory, packets, nurseSignOff, transmittedAt],
+    [caseHash, entities.age, entities.sex, entities.mechanism, locationLabel, destination.name, transcript, vitalHistory, packets, nurseSignOff, transmittedAt],
   )
 
   return {
@@ -549,6 +608,13 @@ export function useZeroHandStore() {
     setRole,
     online,
     setOnline,
+    locationFix,
+    locationStatus,
+    locationError,
+    locationLabel,
+    micPermission,
+    requestLocation,
+    requestMicAccess,
     muted,
     toggleMute,
     speak,

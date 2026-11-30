@@ -14,6 +14,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { ZeroHandStore } from '../hooks/useZeroHandStore'
 import type { Severity, ViewId } from '../types/triage'
 import { formatDuration } from '../utils/speech'
+import { JudgeDemoButton } from './JudgeDemoButton'
 import { Badge, Label } from './ui'
 
 interface TabDefinition {
@@ -118,6 +119,13 @@ export function NavigationShell({
           <div className="mt-3 font-mono text-[11px] tabular-nums text-muted">
             {store.packets.filter((packet) => packet.status !== 'synced').length} PENDING PACKETS
           </div>
+          <div className="mt-2 flex items-start gap-2 text-[11px] leading-snug text-muted">
+            <MapPin size={13} strokeWidth={1.75} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {store.locationLabel ??
+                (store.locationStatus === 'requesting' ? 'LOCATING SCENE...' : 'GPS NOT CAPTURED')}
+            </span>
+          </div>
         </div>
       </aside>
 
@@ -143,6 +151,7 @@ export function NavigationShell({
             <div className="h-5 w-px bg-hairline" />
             <Badge tone={severityTone[store.severity]}>{store.severity}</Badge>
             <div className="ml-auto flex items-center gap-2">
+              <JudgeDemoButton store={store} />
               <div className="hidden lg:block">
                 <Label>View as</Label>
               </div>

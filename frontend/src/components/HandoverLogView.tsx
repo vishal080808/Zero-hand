@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { ZeroHandStore } from '../hooks/useZeroHandStore'
 import type { PacketStatus } from '../types/triage'
+import { mapsUrl } from '../utils/geolocation'
 import { formatClock } from '../utils/speech'
 import { Badge, Button, Card, Label, SectionHeader } from './ui'
 
@@ -203,6 +204,22 @@ export function HandoverLogView({ store }: { store: ZeroHandStore }) {
             <div className="mt-1 font-mono text-[13px] tabular-nums text-ink">
               {store.activeEtaMinutes} MIN · {store.transmittedAt ? formatClock(store.transmittedAt) : 'PENDING'}
             </div>
+          </div>
+          <div>
+            <Label>Scene location</Label>
+            <div className="mt-1 text-[12px] leading-snug text-ink">
+              {store.locationLabel ?? 'NOT CAPTURED'}
+            </div>
+            {store.locationFix ? (
+              <a
+                href={mapsUrl(store.locationFix)}
+                target="_blank"
+                rel="noreferrer"
+                className="no-print mt-1 inline-block text-[10px] font-semibold uppercase tracking-[0.06em] text-muted underline"
+              >
+                Open in maps
+              </a>
+            ) : null}
           </div>
         </div>
 

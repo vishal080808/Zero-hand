@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   AudioLines,
+  MapPin,
   Mic,
   Pause,
   Play,
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react'
 import type { ZeroHandStore } from '../hooks/useZeroHandStore'
 import type { TranscriptSource } from '../types/triage'
-import { formatClock, speakText } from '../utils/speech'
+import { formatClock } from '../utils/speech'
 import { Badge, Button, Card, Label, SectionHeader } from './ui'
 
 interface SpeechAlternativeLike {
@@ -131,8 +132,8 @@ export function LiveVoiceView({ store }: { store: ZeroHandStore }) {
     }
     if (store.muted || lastPromptRef.current === missingPrompt) return
     lastPromptRef.current = missingPrompt
-    speakText(missingPrompt)
-  }, [missingPrompt, store.muted])
+    store.speak(missingPrompt)
+  }, [missingPrompt, store.muted, store.speak])
 
   useEffect(() => {
     const node = filterRef.current
@@ -439,6 +440,11 @@ export function LiveVoiceView({ store }: { store: ZeroHandStore }) {
             <div>
               <Label>Amplitude monitor</Label>
               <div className="mt-1 font-mono text-[11px] tabular-nums text-muted">{micMessage}</div>
+              <div className="mt-1 font-mono text-[10px] tabular-nums text-muted">
+                {store.locationLabel
+                  ? `SCENE FIX · ${store.locationLabel.toUpperCase()}`
+                  : store.locationError ?? 'LOCATION NOT CAPTURED'}
+              </div>
               <div className="mt-1 font-mono text-[10px] tabular-nums text-muted">{uploadMessage}</div>
             </div>
           </div>
@@ -484,6 +490,26 @@ export function LiveVoiceView({ store }: { store: ZeroHandStore }) {
             >
               {uploading ? 'Transcribing...' : 'Upload audio'}
             </Button>
+            <Button
+              variant="secondary"
+              icon={MapPin}
+              disabled={store.locationStatus === 'requesting'}
+              onClick={() => void store.requestLocation()}
+            >
+              {store.locationFix ? 'Refresh location' : 'Use my location'}
+            </Button>
+            <Button
+              variant="secondary"
+              icon={Mic}
+              disabled={store.micPermission === 'requesting'}
+              onClick={() => void store.requestMicAccess()}
+            >
+              {store.micPermission === 'granted'
+                ? 'Mic ready'
+                : store.micPermission === 'denied'
+                  ? 'Mic blocked'
+                  : 'Grant mic'}
+            </Button>
           </div>
         </div>
 
@@ -504,6 +530,9 @@ export function LiveVoiceView({ store }: { store: ZeroHandStore }) {
           <div className="mt-2 flex items-center justify-between">
             <Label>Web audio analyser · 2px monochrome bars</Label>
             <Label>{sirenFilter ? 'High-pass 180 Hz' : 'Filter bypassed'}</Label>
+          </div>
+          <div className="mt-1 text-[10px] leading-relaxed text-muted">
+            MIC AUDIO AND GPS STAY ON-DEVICE · ONLY CLINICAL DELTA PACKETS ARE SENT
           </div>
         </div>
 

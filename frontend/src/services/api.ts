@@ -276,6 +276,9 @@ function toBackendPacket(packet: SyncPacket): BackendSyncPacket {
   const payload = packet.payload
   const bp = Array.isArray(payload.bp) ? payload.bp : []
   const allergies = Array.isArray(payload.al) ? payload.al.join(', ') : null
+  const geo = payload.geo as
+    | { lat?: number; lng?: number; label?: string | null }
+    | undefined
   return {
     packet_id: packet.id,
     case_id: packet.caseId,
@@ -285,6 +288,7 @@ function toBackendPacket(packet: SyncPacket): BackendSyncPacket {
       patient_age: numeric(payload.a),
       mechanism: text(payload.m),
       eta_minutes: numeric(payload.et),
+      scene_location: geo?.label ?? (geo?.lat !== undefined && geo.lng !== undefined ? `${geo.lat}, ${geo.lng}` : null),
       vitals: {
         bp_systolic: numeric(bp[0]),
         bp_diastolic: numeric(bp[1]),

@@ -29,6 +29,24 @@ fallbacks for transcription, extraction and TTS. The frontend also keeps its
 local parser, offline queue and browser speech synthesis when the backend is
 unreachable.
 
+## Hackathon features
+
+- **Voice-first capture** — Web Speech API mic input, audio upload to Sarvam/Groq
+  STT, siren noise filter, waveform monitor and code-mixed parsing.
+- **Scene GPS fix** — `Use my location` reads the current coordinates, adds a
+  keyless best-effort place label, and embeds the fix into packets and the MLC
+  receipt. Location and mic audio stay on-device.
+- **Judge demo** — `Run 20s demo` walks through permissions, voice capture,
+  trauma card, diversion routing, transmission and the medico-legal receipt.
+- **Offline-first** — sub-2 KB packet queue with dedupe and batch flush when the
+  backend returns; PWA install prompt and offline app shell via service worker.
+- **Clinical safety** — severity engine, missing-critical-check audio prompt,
+  capacity-aware diversion, nurse sign-off and SHA-256 MLC integrity hash.
+- **Live ER desk** — WebSocket trauma-card feed with polling fallback and a
+  paramedic / ER role switch.
+
+> Geolocation and microphone APIs require `https://` or `localhost`.
+
 ## Publish to GitHub
 
 This workspace is a Git repository on `main`. To push to a new empty GitHub

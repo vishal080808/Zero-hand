@@ -59,6 +59,10 @@ export function HospitalRouteView({ store }: { store: ZeroHandStore }) {
         description="Capacity-aware destination selection for Bengaluru emergency facilities."
         action={
           <>
+            <Badge tone={store.locationFix ? 'normal' : 'neutral'}>
+              <MapPin size={11} strokeWidth={1.75} aria-hidden="true" />
+              {store.locationFix ? 'GPS scene fix' : 'GPS pending'}
+            </Badge>
             <Badge tone={store.online ? 'normal' : 'urgent'}>
               {store.online ? 'Capacity feed live' : 'Cached capacity'}
             </Badge>

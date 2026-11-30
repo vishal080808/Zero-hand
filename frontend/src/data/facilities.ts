@@ -1,0 +1,73 @@
+import type { HospitalFacility } from '../types/triage'
+
+export const HOSPITALS: HospitalFacility[] = [
+  {
+    id: 'silk-board-108',
+    name: 'Silk Board 108 Stabilisation Point',
+    area: 'Hosur Road · Bengaluru',
+    distanceKm: 1.6,
+    etaMinutes: 4,
+    icuBeds: 0,
+    ctScanner: false,
+    traumaTeam: false,
+    neuroTeam: false,
+    status: 'diversion',
+    note: 'First-response stabilisation only. No ICU or CT on site.',
+  },
+  {
+    id: 'manipal-old-airport',
+    name: "Manipal Hospital, Old Airport Road",
+    area: 'Halasuru · Bengaluru',
+    distanceKm: 3.2,
+    etaMinutes: 7,
+    icuBeds: 3,
+    ctScanner: true,
+    traumaTeam: true,
+    neuroTeam: true,
+    status: 'ready',
+    note: '24x7 trauma bay, CT and neuro consult available.',
+  },
+  {
+    id: 'st-johns',
+    name: "St. John's Medical College ER",
+    area: 'Sarjapur Road · Bengaluru',
+    distanceKm: 6.8,
+    etaMinutes: 12,
+    icuBeds: 6,
+    ctScanner: true,
+    traumaTeam: true,
+    neuroTeam: true,
+    status: 'ready',
+    note: 'Tertiary emergency care with resident trauma team.',
+  },
+  {
+    id: 'nimhans',
+    name: 'NIMHANS Emergency',
+    area: 'Hosur Road · Bengaluru',
+    distanceKm: 9.4,
+    etaMinutes: 15,
+    icuBeds: 4,
+    ctScanner: true,
+    traumaTeam: false,
+    neuroTeam: true,
+    status: 'limited',
+    note: 'Dedicated neuro emergency. General trauma team limited.',
+  },
+  {
+    id: 'victoria-trauma',
+    name: 'Victoria Hospital Trauma Center',
+    area: 'Kaveri Bhavan · Bengaluru',
+    distanceKm: 12.1,
+    etaMinutes: 19,
+    icuBeds: 8,
+    ctScanner: true,
+    traumaTeam: true,
+    neuroTeam: true,
+    status: 'ready',
+    note: 'Government trauma centre with high-capacity ICU.',
+  },
+]
+
+export function findHospital(id: string): HospitalFacility {
+  return HOSPITALS.find((hospital) => hospital.id === id) ?? HOSPITALS[1]
+}

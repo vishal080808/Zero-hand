@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Check,
   ClipboardCheck,
@@ -8,7 +8,7 @@ import {
   Volume2,
 } from 'lucide-react'
 import { ZERO_HAND_VITAL_KEYS, type ZeroHandStore } from '../hooks/useZeroHandStore'
-import type { Role, VitalKey } from '../types/triage'
+import type { VitalKey } from '../types/triage'
 import { formatClock } from '../utils/speech'
 import {
   VITAL_LABELS,
@@ -30,19 +30,10 @@ const statusTone: Record<VitalStatus, 'critical' | 'urgent' | 'normal'> = {
 }
 
 export function TraumaCardView({ store }: { store: ZeroHandStore }) {
-  const [mode, setMode] = useState<Role>(store.role)
   const [readbackAt, setReadbackAt] = useState<string | null>(null)
 
-  useEffect(() => {
-    setMode(store.role)
-  }, [store.role])
-
-  const dark = mode === 'er'
-
-  const changeMode = (next: Role) => {
-    setMode(next)
-    store.setRole(next)
-  }
+  // One unified console for crew and receiving ER; no role switch.
+  const dark = false
 
   const readBack = () => {
     const values = VITAL_KEYS.map((key) => {
@@ -77,25 +68,8 @@ export function TraumaCardView({ store }: { store: ZeroHandStore }) {
       />
 
       <Card className="p-1">
-        <div className="grid grid-cols-2 gap-1">
-          {(['paramedic', 'er'] as const).map((option) => {
-            const active = mode === option
-            return (
-              <button
-                key={option}
-                type="button"
-                onClick={() => changeMode(option)}
-                className={`min-h-10 rounded-md border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] transition-colors ${
-                  active
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-transparent text-muted hover:bg-inset'
-                }`}
-                aria-pressed={active}
-              >
-                {option === 'paramedic' ? 'Ambulance Crew View' : 'Receiving ER Desk Monitor'}
-              </button>
-            )
-          })}
+        <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+          Unified console · ambulance crew + receiving ER desk
         </div>
       </Card>
 
@@ -111,7 +85,7 @@ export function TraumaCardView({ store }: { store: ZeroHandStore }) {
         >
           <div>
             <Label className={dark ? 'text-[#C9C9C4]' : ''}>
-              {dark ? 'Receiving ER Desk Monitor' : 'Ambulance Crew View'}
+              Unified Handover Console
             </Label>
             <div className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${dark ? 'text-white' : 'text-ink'}`}>
               {store.caseId}

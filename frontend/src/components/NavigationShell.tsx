@@ -37,29 +37,6 @@ const severityTone: Record<Severity, 'critical' | 'urgent' | 'normal'> = {
   normal: 'normal',
 }
 
-function RoleSwitcher({ store, compact = false }: { store: ZeroHandStore; compact?: boolean }) {
-  return (
-    <div className="inline-flex rounded-md border border-hairline bg-surface p-0.5">
-      {(['paramedic', 'er'] as const).map((option) => {
-        const active = store.role === option
-        return (
-          <button
-            key={option}
-            type="button"
-            onClick={() => store.setRole(option)}
-            className={`min-h-7 rounded-md px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] transition-colors ${
-              active ? 'bg-ink text-white' : 'text-muted hover:bg-inset'
-            }`}
-            aria-pressed={active}
-          >
-            {option === 'paramedic' ? (compact ? 'Crew' : 'Paramedic') : compact ? 'ER Desk' : 'ER Desk'}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 export function NavigationShell({
   store,
   children,
@@ -152,15 +129,7 @@ export function NavigationShell({
             <Badge tone={severityTone[store.severity]}>{store.severity}</Badge>
             <div className="ml-auto flex items-center gap-2">
               <JudgeDemoButton store={store} />
-              <div className="hidden lg:block">
-                <Label>View as</Label>
-              </div>
-              <div className="hidden md:block">
-                <RoleSwitcher store={store} />
-              </div>
-              <div className="md:hidden">
-                <RoleSwitcher store={store} compact />
-              </div>
+              <Badge tone="neutral">Unified handover console</Badge>
             </div>
           </div>
         </header>

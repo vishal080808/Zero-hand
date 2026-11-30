@@ -6,7 +6,6 @@ import type {
   MLCReceipt,
   NurseSignOff,
   PatientCase,
-  Role,
   Severity,
   SyncPacket,
   TranscriptEntry,
@@ -167,7 +166,6 @@ export function useZeroHandStore() {
   )
   const [packets, setPackets] = useState<SyncPacket[]>([])
   const [online, setOnlineState] = useState(true)
-  const [role, setRole] = useState<Role>('paramedic')
   const [activeView, setActiveView] = useState<'voice' | 'card' | 'route' | 'log'>('voice')
   const [destinationId, setDestinationId] = useState('manipal-old-airport')
   const [activeEtaMinutes, setActiveEtaMinutes] = useState(seedEntities.etaMinutes ?? 9)
@@ -184,7 +182,6 @@ export function useZeroHandStore() {
   const transcriptRef = useRef(transcript)
   const entitiesRef = useRef(entities)
   const onlineRef = useRef(online)
-  const roleRef = useRef(role)
   const locationRef = useRef(locationFix)
   const mutedRef = useRef(muted)
   const packetsRef = useRef(packets)
@@ -196,10 +193,6 @@ export function useZeroHandStore() {
   useEffect(() => {
     packetsRef.current = packets
   }, [packets])
-
-  useEffect(() => {
-    roleRef.current = role
-  }, [role])
 
   useEffect(() => {
     locationRef.current = locationFix
@@ -219,7 +212,6 @@ export function useZeroHandStore() {
   // Receiving ER desks follow live TraumaCard updates from the backend.
   useEffect(() => {
     return connectERDesk(CASE_ID, (card) => {
-      if (roleRef.current !== 'er') return
       const at = new Date().toISOString()
       const refined = entitiesFromCard(card)
       entitiesRef.current = refined
@@ -604,8 +596,6 @@ export function useZeroHandStore() {
     caseId: CASE_ID,
     activeView,
     setActiveView,
-    role,
-    setRole,
     online,
     setOnline,
     locationFix,
